@@ -3,9 +3,9 @@ import { useAuthStore } from '../store/authStore'
 import type { ReactNode } from 'react'
 
 export default function AdminRoute({ children }: { children: ReactNode }) {
-  const { user, loading, profile, profileLoaded } = useAuthStore()
+  const { user, session, loading, profile, profileLoaded } = useAuthStore()
 
-  if (loading || (user && !profileLoaded)) {
+  if (loading || (user && session && !profileLoaded)) {
     return (
       <div
         className="min-h-screen flex items-center justify-center"
@@ -22,7 +22,7 @@ export default function AdminRoute({ children }: { children: ReactNode }) {
     )
   }
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user || !session) return <Navigate to="/login" replace />
 
   const role = profile?.role
   if (role !== 'admin' && role !== 'moderator') {
