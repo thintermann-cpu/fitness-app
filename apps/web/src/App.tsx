@@ -59,7 +59,7 @@ function ProfileRedirect() {
 }
 
 function ProtectedLayout() {
-  const { user, loading, profile } = useAuthStore()
+  const { user, session, loading, profile } = useAuthStore()
   const location = useLocation()
 
   if (loading) {
@@ -73,7 +73,7 @@ function ProtectedLayout() {
     )
   }
 
-  if (!user) return <Navigate to="/login" replace />
+  if (!user || !session) return <Navigate to="/login" replace />
 
   // Not yet onboarded — send to /onboarding (only once profile has loaded)
   if (
@@ -89,17 +89,25 @@ function ProtectedLayout() {
 }
 
 function AuthLayout() {
-  const { user, loading } = useAuthStore()
-  if (!loading && user) return <Navigate to="/" replace />
+  const { user, session, loading } = useAuthStore()
+  if (!loading && user && session) return <Navigate to="/" replace />
   return <Outlet />
 }
 
 function RootLayout() {
-  const { user, loading, profile } = useAuthStore()
-  if (!user) {
-    if (loading) return null
-    return <LandingPage />
+  const { user, session, loading, profile } = useAuthStore()
+  if (loading) {
+    return (
+      <div
+        className="flex items-center justify-center min-h-screen"
+        style={{ backgroundColor: 'var(--color-bg)' }}
+      >
+        <span style={{ color: 'var(--color-text-muted)' }}>Loading…</span>
+      </div>
+    )
   }
+  // Require a confirmed session — localStorage user alone is a zombie login.
+  if (!user || !session) return <LandingPage />
   if (profile !== null && !profile.primary_pillar) {
     return <Navigate to="/onboarding" replace />
   }

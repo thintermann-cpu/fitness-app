@@ -77,12 +77,24 @@ async function loadProfile(userId: string): Promise<DbProfile | null> {
   return data ?? null
 }
 
+function clearAuthState() {
+  return {
+    user: null as User | null,
+    session: null as Session | null,
+    profile: null as DbProfile | null,
+    loading: false,
+    profileLoaded: true,
+  }
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
+  // Optimistic paint from localStorage, but keep loading until getSession confirms.
+  // Otherwise a dead sb-*-auth-token leaves you "inside" the app with no usable session.
   user: storedUser,
   session: null,
   profile: null,
   profileLoaded: !storedUser,
-  loading: false,
+  loading: !!storedUser,
 
   signIn: async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
@@ -102,12 +114,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   signUp: async (email, password) => {
     const { data, error } = await supabase.auth.signUp({ email, password })
     if (error) throw error
-    set({ user: data.user, session: data.session, profile: null, profileLoaded: true })
+    set({ user: data.user, session: data.session, profile: null, profileLoaded: true, loading: false })
   },
 
   signOut: async () => {
     await supabase.auth.signOut()
-    set({ user: null, session: null, profile: null, profileLoaded: true })
+    set(clearAuthState())
   },
 
   fetchProfile: async () => {
@@ -138,32 +150,42 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       const applySession = (session: Session | null) => {
         const user = session?.user ?? null
-        set({ session, user, loading: false, profileLoaded: !user })
-        if (!user) return
+        if (!user) {
+          set(clearAuthState())
+          return
+        }
+        set({ session, user, loading: false, profileLoaded: false })
         loadProfile(user.id)
           .then((profile) => set({ profile, profileLoaded: true }))
           .catch(() => set({ profileLoaded: true }))
       }
 
       if (result === 'timeout') {
-        console.error('[authStore] getSession() timed out after', AUTH_INIT_TIMEOUT_MS, 'ms — auth lock likely stuck on another tab')
-        set({ loading: false, profileLoaded: get().profileLoaded || !get().user })
-        void sessionPromise.then(({ data }) => applySession(data.session)).catch(() => set({ profileLoaded: true }))
+        console.error('[authStore] getSession() timed out after', AUTH_INIT_TIMEOUT_MS, 'ms — clearing unconfirmed login')
+        // No confirmed session → do not keep a zombie localStorage user in the shell.
+        if (!get().session) set(clearAuthState())
+        void sessionPromise.then(({ data }) => applySession(data.session)).catch(() => set(clearAuthState()))
       } else {
         applySession(result.data.session)
       }
 
       supabase.auth.onAuthStateChange((event, newSession) => {
-        if (!newSession && event !== 'SIGNED_OUT' && get().user) return
+        // Ignore null-session noise during token refresh only while we still have a live session.
+        if (!newSession && event !== 'SIGNED_OUT' && event !== 'INITIAL_SESSION') {
+          if (get().session) return
+        }
         const userId = newSession?.user?.id
+        if (!userId) {
+          set(clearAuthState())
+          return
+        }
         set({
           session: newSession,
           user: newSession?.user ?? null,
           loading: false,
-          profile: userId ? get().profile : null,
-          profileLoaded: !userId,
+          profile: get().profile?.id === userId ? get().profile : null,
+          profileLoaded: get().profile?.id === userId,
         })
-        if (!userId) return
         // Leave the auth lock before querying. Awaiting here deadlocks getSession on the next refresh.
         setTimeout(() => {
           loadProfile(userId)
@@ -172,7 +194,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }, 0)
       })
     } catch {
-      set({ loading: false, profileLoaded: true })
+      set(clearAuthState())
     }
   },
 }))
