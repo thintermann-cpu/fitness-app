@@ -17,7 +17,7 @@ import { TimerView } from './TimerView'
 import { KraftTimerView } from './KraftTimerView'
 import { BlockSession } from './BlockSession'
 import { exerciseLoad, kraftWorkLabel } from '../../lib/kraftPlan'
-import { isChained, isWorkBlock, seedFromBlock } from '../../lib/workoutBlocks'
+import { isChained, isWorkBlock, savedSessionHome, seedFromBlock } from '../../lib/workoutBlocks'
 import type { WorkoutBlock } from '../../lib/workoutBlocks'
 import { ScoreInput } from './ScoreInput'
 import { WodHistoryList } from './WodHistoryList'
@@ -101,7 +101,7 @@ export function WodDetail({ wodName, onBack }: Props) {
   const { track } = useAnalytics()
   const { data: customWorkouts = [], addWorkout, updateWorkout } = useCustomWorkouts()
   const toast = useToast()
-  const customWorkout = customWorkouts.find((w) => w.name === wodName) ?? null
+  const customWorkout = customWorkouts.find((w) => w.name === wodName && savedSessionHome(w) === 'workout') ?? null
   const customExercises = (customWorkout && customWorkout.mode !== 'krafttraining')
     ? customWorkout.exercises.filter((e) => Boolean(e.name))
     : []
@@ -435,7 +435,7 @@ export function WodDetail({ wodName, onBack }: Props) {
 
   function saveAsCustom() {
     const name = `${catalogWod.name} (angepasst)`
-    const existing = customWorkouts.find((w) => w.name === name)
+    const existing = customWorkouts.find((w) => w.name === name && savedSessionHome(w) === 'workout')
     const payload = {
       id: existing?.id ?? crypto.randomUUID(),
       name,
@@ -445,6 +445,7 @@ export function WodDetail({ wodName, onBack }: Props) {
       equipment: catalogWod.equipment ?? [],
       scheme: sessionScheme || undefined,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
+      home: 'workout' as const,
     }
     const mut = existing ? updateWorkout : addWorkout
     mut.mutate(payload, {

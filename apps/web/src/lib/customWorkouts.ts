@@ -1,4 +1,4 @@
-import type { WorkoutBlock } from './workoutBlocks'
+import type { SessionHome, WorkoutBlock } from './workoutBlocks'
 
 export interface WizardExercise {
   id: string
@@ -40,6 +40,8 @@ export interface CustomWorkout {
   blocks?: WorkoutBlock[]
   /** Start the saved part list directly. The wizard would rewrite the first part. */
   directStart?: boolean
+  /** Pillar list that shows this save. Missing on older rows; then the parts decide. */
+  home?: SessionHome
 }
 
 export interface CustomSession {

@@ -8,7 +8,7 @@ import {
   deleteLocalWorkout,
   isStaleSingleExerciseWorkout,
 } from '../lib/customWorkouts'
-import { readBlocks } from '../lib/workoutBlocks'
+import { readBlocks, type SessionHome } from '../lib/workoutBlocks'
 
 interface DbRow {
   id: string
@@ -49,7 +49,13 @@ function dbToWorkout(row: DbRow): CustomWorkout {
     scheme: typeof cfg.scheme === 'string' ? cfg.scheme : undefined,
     blocks: readBlocks(cfg.blocks),
     directStart: cfg.directStart === true,
+    home: readHome(cfg.home),
   }
+}
+
+function readHome(value: unknown): SessionHome | undefined {
+  if (value === 'workout' || value === 'stretching' || value === 'meditation') return value
+  return undefined
 }
 
 function workoutToDb(w: CustomWorkout, userId: string) {
@@ -71,6 +77,7 @@ function workoutToDb(w: CustomWorkout, userId: string) {
       scheme:               w.scheme,
       blocks:               w.blocks,
       directStart:          w.directStart === true,
+      home:                 w.home,
     },
     exercises:   w.exercises,
     with_warmup: false,

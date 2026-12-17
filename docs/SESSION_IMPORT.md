@@ -6,7 +6,7 @@ In der App: Training → neben „Neues Workout“, oder Timer → Session einf�
 
 Öffentliche Erklärung: `/session-import` (auch im Footer der Startseite und im Newsletter-Text).
 
-„Auch sichern“ speichert die Session. Der nächste Start läuft die Liste direkt ab, ohne den Wizard.
+„Auch sichern“ speichert die Session. Der nächste Start läuft die Liste direkt ab, ohne den Wizard. Der Ort hängt von den Teilen ab. Nur Atem und Sitzmeditation landen unter Meditation. Nur Mobilität landet unter Stretching. Ein Warm-up davor ändert den Ort nicht. Sobald Kraft, Metcon oder ein normaler Ablauf dabei ist, bleibt die ganze Kette unter Meine Workouts.
 
 Nur die Teile aufnehmen, die die Session braucht. Das Beispiel unten zeigt jedes Feld einmal.
 

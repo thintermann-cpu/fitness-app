@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { WorkoutBlock } from '../../lib/workoutBlocks'
+import { sessionHome, type SessionHome, type WorkoutBlock } from '../../lib/workoutBlocks'
 import { parseSessionImport, type SessionImport } from '../../lib/sessionImport'
 import { ImportSessionEditor, sessionDraftReady } from './ImportSessionEditor'
 
@@ -97,6 +97,12 @@ export function SessionImportSheet({ isOpen, onClose, onStart, initialDraft }: P
 
   const ready = draftBlocks.length > 0 && sessionDraftReady(draftBlocks) && !!draftName.trim()
   const showEditor = ready && parsed != null && parsed.errors.length === 0
+  const saveHome: SessionHome = draftBlocks.length > 0 ? sessionHome(draftBlocks) : 'workout'
+  const saveHint = saveHome === 'meditation'
+    ? 'Auch sichern. Liegt danach unter Meditation.'
+    : saveHome === 'stretching'
+      ? 'Auch sichern. Liegt danach unter Stretching.'
+      : 'Auch sichern. Liegt danach unter Meine Workouts.'
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col" style={{ backgroundColor: 'var(--color-bg)' }}>
@@ -169,7 +175,7 @@ export function SessionImportSheet({ isOpen, onClose, onStart, initialDraft }: P
 
         <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--color-text)' }}>
           <input type="checkbox" checked={save} onChange={(event) => setSave(event.target.checked)} />
-          Auch sichern. Der nächste Start überspringt den Wizard.
+          {saveHint}
         </label>
         <button
           type="button"
