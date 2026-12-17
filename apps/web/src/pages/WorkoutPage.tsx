@@ -15,7 +15,7 @@ import { WorkoutCountdown } from '../components/shared/WorkoutCountdown'
 import { useCustomWorkouts } from '../hooks/useCustomWorkouts'
 import { type CustomWorkout, type WizardExercise } from '../lib/customWorkouts'
 import { type TimerMode } from '../lib/timerLabels'
-import { isChained, isWorkBlock, seedFromBlock, type WorkoutBlock } from '../lib/workoutBlocks'
+import { isChained, isWorkBlock, savedSessionHome, seedFromBlock, sessionHome, type WorkoutBlock } from '../lib/workoutBlocks'
 import { BlockSession } from '../components/workout/BlockSession'
 import { SessionImportSheet, type SessionImportDraft } from '../components/workout/SessionImportSheet'
 
@@ -86,6 +86,7 @@ export function WorkoutPage() {
   const [sessionDraft, setSessionDraft] = useState<SessionDraft | null>(null)
   const [importDraft, setImportDraft] = useState<SessionImportDraft | null>(null)
   const { data: savedWorkouts = [], addWorkout } = useCustomWorkouts()
+  const myWorkouts = savedWorkouts.filter((workout) => savedSessionHome(workout) === 'workout')
   const silentMode = localStorage.getItem('carveout_silent_mode') === 'true'
 
   // When returning from WodDetail back to the list, always land on WODs tab
@@ -250,6 +251,7 @@ export function WorkoutPage() {
         createdAt: new Date().toISOString(),
         blocks,
         directStart: true,
+        home: sessionHome(blocks),
       })
     }
     setImportOpen(false)
@@ -376,7 +378,7 @@ export function WorkoutPage() {
                 className="min-w-0 rounded-xl px-2 py-2.5 text-sm font-semibold leading-tight text-center"
                 style={{ backgroundColor: 'var(--color-bg-elevated)', color: 'var(--color-text)' }}
               >
-                Meine Workouts{savedWorkouts.length > 0 ? ` (${savedWorkouts.length})` : ''}
+                Meine Workouts{myWorkouts.length > 0 ? ` (${myWorkouts.length})` : ''}
               </button>
               <button
                 type="button"

@@ -6,7 +6,7 @@ import type { WarmupRoutineId } from '../components/workout/WarmupTimer'
 import type { TimerMode } from '../lib/timerLabels'
 import type { WizardExercise, CustomWorkout } from '../lib/customWorkouts'
 import { parseWorkoutSearch, workoutMatchesQuery } from '../lib/exerciseCatalog'
-import { blockLabel, blockSearchText, isWorkBlock, seedFromBlock } from '../lib/workoutBlocks'
+import { blockLabel, blockSearchText, isWorkBlock, savedSessionHome, seedFromBlock } from '../lib/workoutBlocks'
 
 const MODE_LABELS: Record<string, string> = {
   fortime: 'ForTime', amrap: 'AMRAP', emom: 'EMOM',
@@ -15,7 +15,8 @@ const MODE_LABELS: Record<string, string> = {
 
 export function CustomWorkoutsPage() {
   const navigate = useNavigate()
-  const { data: workouts = [], isLoading, updateWorkout, deleteWorkout } = useCustomWorkouts()
+  const { data: saved = [], isLoading, updateWorkout, deleteWorkout } = useCustomWorkouts()
+  const workouts = saved.filter((workout) => savedSessionHome(workout) === 'workout')
   const [editWorkout, setEditWorkout] = useState<CustomWorkout | null>(null)
   const [search, setSearch] = useState('')
 

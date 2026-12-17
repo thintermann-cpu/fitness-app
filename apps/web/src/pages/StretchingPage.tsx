@@ -9,11 +9,15 @@ import { StretchingHistory } from '../components/stretching/StretchingHistory'
 import { YogaTab } from '../components/stretching/YogaTab'
 import { FilterBottomSheet } from '../components/ui/FilterBottomSheet'
 import { SessionCreator } from '../components/stretching/SessionCreator'
+import { SavedChainList, SavedChainPlayer } from '../components/shared/SavedChainList'
+import { useCustomWorkouts } from '../hooks/useCustomWorkouts'
 import {
   loadCustomSessions,
   deleteCustomSession,
   type CustomSession,
+  type CustomWorkout,
 } from '../lib/customWorkouts'
+import { savedSessionHome } from '../lib/workoutBlocks'
 
 const PILLAR_COLOR = '#7BC67E'
 
@@ -116,6 +120,9 @@ export function StretchingPage() {
   const [draftDur, setDraftDur] = useState<DurFilter>(0)
   const [creatorOpen, setCreatorOpen] = useState(false)
   const [savedSessions, setSavedSessions] = useState<CustomSession[]>(() => loadCustomSessions())
+  const [playingChain, setPlayingChain] = useState<CustomWorkout | null>(null)
+  const { data: savedWorkouts = [], deleteWorkout } = useCustomWorkouts()
+  const importedChains = savedWorkouts.filter((session) => savedSessionHome(session) === 'stretching' && (session.blocks?.length ?? 0) > 0)
 
   const activeFilterCount = (goalFilter !== 'all' ? 1 : 0) + (durFilter !== 0 ? 1 : 0)
 
@@ -175,6 +182,10 @@ export function StretchingPage() {
   const handleDeleteSession = (id: string) => {
     deleteCustomSession(id)
     setSavedSessions(loadCustomSessions())
+  }
+
+  if (playingChain?.blocks && playingChain.blocks.length > 0) {
+    return <SavedChainPlayer name={playingChain.name} blocks={playingChain.blocks} />
   }
 
   // Detail / Session views (full-screen, no tab bar)
@@ -263,12 +274,18 @@ export function StretchingPage() {
                   + Neu
                 </button>
               </div>
-              {savedSessions.length === 0 ? (
+              {savedSessions.length === 0 && importedChains.length === 0 ? (
                 <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
                   Noch keine gespeicherten Sessions.
                 </p>
               ) : (
                 <div className="space-y-2">
+                  <SavedChainList
+                    sessions={importedChains}
+                    accent={PILLAR_COLOR}
+                    onStart={setPlayingChain}
+                    onDelete={(id) => deleteWorkout.mutate(id)}
+                  />
                   {savedSessions.map((s) => (
                     <div
                       key={s.id}

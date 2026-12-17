@@ -15,6 +15,10 @@ import { AmbientPlayer }         from '../components/meditation/AmbientPlayer'
 import { UnguidedTimer }         from '../components/meditation/UnguidedTimer'
 import { GuidedPlayer }          from '../components/meditation/GuidedPlayer'
 import { FilterBottomSheet }     from '../components/ui/FilterBottomSheet'
+import { SavedChainList, SavedChainPlayer } from '../components/shared/SavedChainList'
+import { useCustomWorkouts } from '../hooks/useCustomWorkouts'
+import type { CustomWorkout } from '../lib/customWorkouts'
+import { savedSessionHome } from '../lib/workoutBlocks'
 
 const SOUND_OPTIONS: { key: SoundKey; label: string }[] = [
   { key: 'silence',     label: '— Kein' },
@@ -152,6 +156,16 @@ export function MeditationPage() {
 
   const [selectedMeditation, setSelectedMeditation] = useState<Meditation | null>(null)
   const [selectedTechnique,  setSelectedTechnique]  = useState<BreathworkTechnique | null>(null)
+  const [playingChain, setPlayingChain] = useState<CustomWorkout | null>(null)
+
+  const { data: savedSessions = [], deleteWorkout } = useCustomWorkouts()
+  const savedChains = savedSessions.filter((session) => savedSessionHome(session) === 'meditation' && (session.blocks?.length ?? 0) > 0)
+  const sitChains = savedChains.filter((session) => session.blocks?.some((block) => block.kind === 'meditation'))
+  const breathChains = savedChains.filter((session) => session.blocks?.some((block) => block.kind === 'breath'))
+  const sitList = [
+    ...sitChains,
+    ...savedChains.filter((session) => !session.blocks?.some((block) => block.kind === 'meditation' || block.kind === 'breath')),
+  ]
 
   const { data: meditations = [], isLoading: medsLoading, isError: medsError }   = useMeditations()
   const { data: techniques  = [], isLoading: techsLoading, isError: techsError }  = useBreathworkTechniques()
@@ -190,6 +204,10 @@ export function MeditationPage() {
     setSelectedMeditation(null)
     setSelectedTechnique(null)
     setView('list')
+  }
+
+  if (playingChain?.blocks && playingChain.blocks.length > 0) {
+    return <SavedChainPlayer name={playingChain.name} blocks={playingChain.blocks} />
   }
 
   // Full-screen session views
@@ -328,6 +346,19 @@ export function MeditationPage() {
         {/* ── MEDITATE TAB ─────────────────────────────────────── */}
         {tab === 'meditate' && (
           <>
+            {sitList.length > 0 && (
+              <div className="px-4 pt-4">
+                <p className="text-[10px] font-semibold uppercase tracking-wider mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
+                  Eigene Sessions
+                </p>
+                <SavedChainList
+                  sessions={sitList}
+                  accent={PILLAR_COLOR}
+                  onStart={setPlayingChain}
+                  onDelete={(id) => deleteWorkout.mutate(id)}
+                />
+              </div>
+            )}
             {/* Ambient Sound — always visible */}
             <div className="px-4 pt-4 pb-2">
               <AmbientPlayer />
@@ -486,6 +517,19 @@ export function MeditationPage() {
         {/* ── BREATHWORK TAB ───────────────────────────────────── */}
         {tab === 'breathwork' && (
           <div className="px-4 py-4 space-y-3">
+            {breathChains.length > 0 && (
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wider mb-2.5" style={{ color: 'var(--color-text-muted)' }}>
+                  Eigene Sessions
+                </p>
+                <SavedChainList
+                  sessions={breathChains}
+                  accent={PILLAR_COLOR}
+                  onStart={setPlayingChain}
+                  onDelete={(id) => deleteWorkout.mutate(id)}
+                />
+              </div>
+            )}
             {isLoading ? (
               <>
                 {[0, 1, 2].map((i) => (

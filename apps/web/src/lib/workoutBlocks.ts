@@ -139,6 +139,50 @@ export function isWorkBlock(block: WorkoutBlock): boolean {
   return block.kind !== 'pause'
 }
 
+/** Where a saved JSON session belongs. Warm-up and pauses do not decide. */
+export type SessionHome = 'workout' | 'stretching' | 'meditation'
+
+function contentHome(block: WorkoutBlock): SessionHome | null {
+  if (block.kind === 'pause') return null
+  if (block.kind === 'breath' || block.kind === 'meditation') return 'meditation'
+  if (block.kind === 'flow') {
+    if (block.role === 'mobility') return 'stretching'
+    if (block.role === 'warmup') return null
+    return 'workout'
+  }
+  return 'workout'
+}
+
+/**
+ * One pillar, when every deciding part belongs there.
+ * A workout part keeps the whole chain under workouts.
+ * Stretching plus meditation, without a workout part, follows the larger side.
+ */
+export function sessionHome(blocks: WorkoutBlock[]): SessionHome {
+  const counts: Record<SessionHome, number> = { workout: 0, stretching: 0, meditation: 0 }
+  for (const block of blocks) {
+    const home = contentHome(block)
+    if (home) counts[home] += 1
+  }
+  const present = (['workout', 'stretching', 'meditation'] as const).filter((home) => counts[home] > 0)
+  if (present.length === 1) return present[0]
+  if (present.includes('workout') || present.length === 0) return 'workout'
+  if (counts.stretching !== counts.meditation) {
+    return counts.stretching > counts.meditation ? 'stretching' : 'meditation'
+  }
+  for (const block of blocks) {
+    const home = contentHome(block)
+    if (home) return home
+  }
+  return 'workout'
+}
+
+export function savedSessionHome(session: { home?: SessionHome; blocks?: WorkoutBlock[] }): SessionHome {
+  if (session.home === 'workout' || session.home === 'stretching' || session.home === 'meditation') return session.home
+  if (session.blocks && session.blocks.length > 0) return sessionHome(session.blocks)
+  return 'workout'
+}
+
 /** Names a saved chain should match in the workout search. */
 export function blockSearchText(block: WorkoutBlock): string {
   if (block.kind === 'pause') return ''
