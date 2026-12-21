@@ -18,6 +18,7 @@ import { type TimerMode } from '../lib/timerLabels'
 import { isChained, isWorkBlock, savedSessionHome, seedFromBlock, sessionHome, type WorkoutBlock } from '../lib/workoutBlocks'
 import { BlockSession } from '../components/workout/BlockSession'
 import { SessionImportSheet, type SessionImportDraft } from '../components/workout/SessionImportSheet'
+import { useToast } from '../hooks/useToast'
 
 type Tab = 'wods' | 'timer' | 'history'
 
@@ -87,6 +88,7 @@ export function WorkoutPage() {
   const [importDraft, setImportDraft] = useState<SessionImportDraft | null>(null)
   const { data: savedWorkouts = [], addWorkout } = useCustomWorkouts()
   const myWorkouts = savedWorkouts.filter((workout) => savedSessionHome(workout) === 'workout')
+  const toast = useToast()
   const silentMode = localStorage.getItem('carveout_silent_mode') === 'true'
 
   // When returning from WodDetail back to the list, always land on WODs tab
@@ -242,6 +244,8 @@ export function WorkoutPage() {
         : first && first.kind !== 'pause' && first.kind !== 'breath' && first.kind !== 'meditation'
           ? first.exercises
           : []
+      const home = sessionHome(blocks)
+      const place = home === 'meditation' ? 'Meditation' : home === 'stretching' ? 'Stretching' : 'Meine Workouts'
       addWorkout.mutate({
         id: crypto.randomUUID(),
         name,
@@ -251,8 +255,9 @@ export function WorkoutPage() {
         createdAt: new Date().toISOString(),
         blocks,
         directStart: true,
-        home: sessionHome(blocks),
+        home,
       })
+      toast.success(`„${name}“ gesichert unter ${place}.`)
     }
     setImportOpen(false)
     setImportDraft(null)

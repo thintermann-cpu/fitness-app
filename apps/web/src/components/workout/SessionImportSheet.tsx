@@ -173,9 +173,22 @@ export function SessionImportSheet({ isOpen, onClose, onStart, initialDraft }: P
           />
         )}
 
-        <label className="flex items-center gap-2 text-sm" style={{ color: 'var(--color-text)' }}>
-          <input type="checkbox" checked={save} onChange={(event) => setSave(event.target.checked)} />
-          {saveHint}
+        <label
+          className="flex items-start gap-3 rounded-xl px-3 py-3 text-sm"
+          style={{
+            color: 'var(--color-text)',
+            backgroundColor: save ? 'rgba(232, 100, 42, 0.12)' : 'var(--color-bg-card)',
+            border: save ? '1px solid rgba(232, 100, 42, 0.45)' : '1px solid rgba(255,255,255,0.08)',
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={save}
+            onChange={(event) => setSave(event.target.checked)}
+            className="mt-0.5 shrink-0"
+            style={{ width: 18, height: 18 }}
+          />
+          <span className="leading-snug font-medium">{saveHint}</span>
         </label>
         <button
           type="button"

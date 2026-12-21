@@ -185,7 +185,13 @@ export function StretchingPage() {
   }
 
   if (playingChain?.blocks && playingChain.blocks.length > 0) {
-    return <SavedChainPlayer name={playingChain.name} blocks={playingChain.blocks} />
+    return (
+      <SavedChainPlayer
+        name={playingChain.name}
+        blocks={playingChain.blocks}
+        onLeave={() => setPlayingChain(null)}
+      />
+    )
   }
 
   // Detail / Session views (full-screen, no tab bar)

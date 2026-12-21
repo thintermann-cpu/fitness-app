@@ -207,7 +207,13 @@ export function MeditationPage() {
   }
 
   if (playingChain?.blocks && playingChain.blocks.length > 0) {
-    return <SavedChainPlayer name={playingChain.name} blocks={playingChain.blocks} />
+    return (
+      <SavedChainPlayer
+        name={playingChain.name}
+        blocks={playingChain.blocks}
+        onLeave={() => setPlayingChain(null)}
+      />
+    )
   }
 
   // Full-screen session views
