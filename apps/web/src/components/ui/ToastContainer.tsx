@@ -1,9 +1,11 @@
 import { useToastStore } from '../../store/toastStore'
+import { useSessionStore } from '../../store/sessionStore'
 import { Toast } from './Toast'
 
 export function ToastContainer() {
   const toasts      = useToastStore((s) => s.toasts)
   const removeToast = useToastStore((s) => s.removeToast)
+  const sessionActive = useSessionStore((s) => s.isSessionActive)
 
   if (toasts.length === 0) return null
 
@@ -13,7 +15,7 @@ export function ToastContainer() {
       aria-atomic="false"
       style={{
         position: 'fixed',
-        top: 52,
+        top: sessionActive ? 12 : 52,
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 9999,

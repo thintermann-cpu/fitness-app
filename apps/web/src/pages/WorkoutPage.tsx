@@ -27,6 +27,8 @@ type SessionDraft = {
   name: string
   blocks: WorkoutBlock[]
   wizardSeed?: WizardInitialValues
+  /** Import was also written to custom_workouts. Leave goes to that list, not the sheet. */
+  saved?: boolean
 }
 
 const TABS: { id: Tab; label: string }[] = [
@@ -213,10 +215,10 @@ export function WorkoutPage() {
     }
   }
 
-  function startBlocks(blocks: WorkoutBlock[], name: string, source: SessionDraft['source'] = 'import') {
+  function startBlocks(blocks: WorkoutBlock[], name: string, source: SessionDraft['source'] = 'import', saved = false) {
     setShowWarmupTimer(false)
     setShowWorkoutCountdown(false)
-    setSessionDraft({ source, name, blocks })
+    setSessionDraft({ source, name, blocks, saved })
     setTimerConfig({
       mode: 'fortime',
       minutes: 0,
@@ -261,7 +263,7 @@ export function WorkoutPage() {
     }
     setImportOpen(false)
     setImportDraft(null)
-    startBlocks(blocks, name, 'import')
+    startBlocks(blocks, name, 'import', save)
   }
 
   function backToConfig() {
@@ -271,6 +273,16 @@ export function WorkoutPage() {
     setShowWorkoutCountdown(false)
     if (!draft) return
     if (draft.source === 'import') {
+      if (draft.saved) {
+        const home = sessionHome(draft.blocks)
+        setSessionDraft(null)
+        setImportDraft(null)
+        setImportOpen(false)
+        if (home === 'meditation') navigate('/meditation')
+        else if (home === 'stretching') navigate('/stretching')
+        else navigate('/workout/custom')
+        return
+      }
       setImportDraft({ name: draft.name, blocks: draft.blocks })
       setImportOpen(true)
       return
