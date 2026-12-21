@@ -18,6 +18,7 @@ import { type TimerMode } from '../lib/timerLabels'
 import { isChained, isWorkBlock, savedSessionHome, seedFromBlock, sessionHome, type WorkoutBlock } from '../lib/workoutBlocks'
 import { BlockSession } from '../components/workout/BlockSession'
 import { SessionImportSheet, type SessionImportDraft } from '../components/workout/SessionImportSheet'
+import { useToast } from '../hooks/useToast'
 
 type Tab = 'wods' | 'timer' | 'history'
 
@@ -26,6 +27,8 @@ type SessionDraft = {
   name: string
   blocks: WorkoutBlock[]
   wizardSeed?: WizardInitialValues
+  /** Import was also written to custom_workouts. Leave goes to that list, not the sheet. */
+  saved?: boolean
 }
 
 const TABS: { id: Tab; label: string }[] = [
@@ -87,6 +90,7 @@ export function WorkoutPage() {
   const [importDraft, setImportDraft] = useState<SessionImportDraft | null>(null)
   const { data: savedWorkouts = [], addWorkout } = useCustomWorkouts()
   const myWorkouts = savedWorkouts.filter((workout) => savedSessionHome(workout) === 'workout')
+  const toast = useToast()
   const silentMode = localStorage.getItem('carveout_silent_mode') === 'true'
 
   // When returning from WodDetail back to the list, always land on WODs tab
@@ -211,10 +215,10 @@ export function WorkoutPage() {
     }
   }
 
-  function startBlocks(blocks: WorkoutBlock[], name: string, source: SessionDraft['source'] = 'import') {
+  function startBlocks(blocks: WorkoutBlock[], name: string, source: SessionDraft['source'] = 'import', saved = false) {
     setShowWarmupTimer(false)
     setShowWorkoutCountdown(false)
-    setSessionDraft({ source, name, blocks })
+    setSessionDraft({ source, name, blocks, saved })
     setTimerConfig({
       mode: 'fortime',
       minutes: 0,
@@ -242,6 +246,8 @@ export function WorkoutPage() {
         : first && first.kind !== 'pause' && first.kind !== 'breath' && first.kind !== 'meditation'
           ? first.exercises
           : []
+      const home = sessionHome(blocks)
+      const place = home === 'meditation' ? 'Meditation' : home === 'stretching' ? 'Stretching' : 'Meine Workouts'
       addWorkout.mutate({
         id: crypto.randomUUID(),
         name,
@@ -251,12 +257,13 @@ export function WorkoutPage() {
         createdAt: new Date().toISOString(),
         blocks,
         directStart: true,
-        home: sessionHome(blocks),
+        home,
       })
+      toast.success(`„${name}“ gesichert unter ${place}.`)
     }
     setImportOpen(false)
     setImportDraft(null)
-    startBlocks(blocks, name, 'import')
+    startBlocks(blocks, name, 'import', save)
   }
 
   function backToConfig() {
@@ -266,6 +273,16 @@ export function WorkoutPage() {
     setShowWorkoutCountdown(false)
     if (!draft) return
     if (draft.source === 'import') {
+      if (draft.saved) {
+        const home = sessionHome(draft.blocks)
+        setSessionDraft(null)
+        setImportDraft(null)
+        setImportOpen(false)
+        if (home === 'meditation') navigate('/meditation')
+        else if (home === 'stretching') navigate('/stretching')
+        else navigate('/workout/custom')
+        return
+      }
       setImportDraft({ name: draft.name, blocks: draft.blocks })
       setImportOpen(true)
       return

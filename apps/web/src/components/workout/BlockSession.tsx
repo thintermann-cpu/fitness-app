@@ -10,6 +10,7 @@ import {
   chainEntryName,
   gateAfter,
   isWorkBlock,
+  sessionHome,
   type BlockGate,
   type WorkoutBlock,
 } from '../../lib/workoutBlocks'
@@ -29,6 +30,8 @@ interface Props {
   onSessionEnd?: () => void
   /** Abort the running session and reopen the previous config UI. */
   onBackToConfig?: () => void
+  /** Leave-label in the chrome bar. Default: back to config. */
+  backLabel?: string
 }
 
 function formatSecs(total: number) {
@@ -59,10 +62,17 @@ function firstWorkIndex(blocks: WorkoutBlock[]): number {
   return index < 0 ? 0 : index
 }
 
-export function BlockSession({ blocks, workoutName, onSessionEnd, onBackToConfig }: Props) {
+export function BlockSession({ blocks, workoutName, onSessionEnd, onBackToConfig, backLabel }: Props) {
   const navigate = useNavigate()
   const lang = useAuthStore((s) => s.profile?.language ?? 'de')
   const isDe = lang === 'de'
+  const finishHome = sessionHome(blocks)
+  const finishPath = finishHome === 'meditation' ? '/meditation' : finishHome === 'stretching' ? '/stretching' : '/home'
+  const finishCta = finishHome === 'meditation'
+    ? (isDe ? 'Zurück zu Meditation' : 'Back to Meditation')
+    : finishHome === 'stretching'
+      ? (isDe ? 'Zurück zu Stretching' : 'Back to Stretching')
+      : (isDe ? 'Zurück zu Mein Tag' : 'Back to My Day')
 
   const setSessionActive = useSessionStore((s) => s.setSessionActive)
   const opening = blocks[0]?.kind === 'pause' ? gateAfter(blocks, -1) : null
@@ -181,19 +191,21 @@ export function BlockSession({ blocks, workoutName, onSessionEnd, onBackToConfig
         <p className="text-2xl font-black" style={{ color: '#10B981' }}>{isDe ? 'Gut gemacht!' : 'Well done!'}</p>
         {workoutName && <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{workoutName}</p>}
         <div className="flex flex-col gap-3 w-full mt-2">
+          {finishHome === 'workout' && (
+            <button
+              onClick={() => navigate('/stretching')}
+              className="py-3.5 rounded-2xl font-bold text-base text-white"
+              style={{ backgroundColor: 'var(--color-pillar-stretching)' }}
+            >
+              {isDe ? 'Cooldown · Mobilität' : 'Cooldown · Mobility'}
+            </button>
+          )}
           <button
-            onClick={() => navigate('/stretching')}
+            onClick={() => navigate(finishPath)}
             className="py-3.5 rounded-2xl font-bold text-base text-white"
-            style={{ backgroundColor: 'var(--color-pillar-stretching)' }}
+            style={{ backgroundColor: finishHome === 'meditation' ? 'var(--color-pillar-meditation)' : finishHome === 'stretching' ? 'var(--color-pillar-stretching)' : '#E8642A' }}
           >
-            {isDe ? 'Cooldown · Mobilität' : 'Cooldown · Mobility'}
-          </button>
-          <button
-            onClick={() => navigate('/home')}
-            className="py-3.5 rounded-2xl font-bold text-base text-white"
-            style={{ backgroundColor: '#E8642A' }}
-          >
-            {isDe ? 'Zurück zu Mein Tag' : 'Back to My Day'}
+            {finishCta}
           </button>
         </div>
       </div>
@@ -312,7 +324,7 @@ export function BlockSession({ blocks, workoutName, onSessionEnd, onBackToConfig
             </button>
           )}
           {onBackToConfig && (
-            <SessionChromeBar onBackToConfig={requestBackToConfig} isDe={isDe} />
+            <SessionChromeBar onBackToConfig={requestBackToConfig} isDe={isDe} backLabel={backLabel} />
           )}
         </div>
       </div>
@@ -373,7 +385,7 @@ export function BlockSession({ blocks, workoutName, onSessionEnd, onBackToConfig
           }}
           onFinish={() => handoff(index)}
         />
-        <SessionChromeBar onBackToConfig={onBackToConfig ? requestBackToConfig : undefined} isDe={isDe} />
+        <SessionChromeBar onBackToConfig={onBackToConfig ? requestBackToConfig : undefined} isDe={isDe} backLabel={backLabel} />
       </div>
     )
   }
@@ -391,7 +403,7 @@ export function BlockSession({ blocks, workoutName, onSessionEnd, onBackToConfig
           note={block.note}
           onFinish={() => handoff(index)}
         />
-        <SessionChromeBar onBackToConfig={onBackToConfig ? requestBackToConfig : undefined} isDe={isDe} />
+        <SessionChromeBar onBackToConfig={onBackToConfig ? requestBackToConfig : undefined} isDe={isDe} backLabel={backLabel} />
       </div>
     )
   }
