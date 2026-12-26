@@ -67,7 +67,11 @@ const T = {
     customTimer:    'Eigene Frequenz',
     customTimerSub: 'Freier Timer mit eigenem Klang',
     freeTitle:      'Freie Meditation',
+    freeHint:       'Ohne Führung, Dauer und Klang selbst wählen',
     freeStart:      'Starten',
+    ambientTitle:   'Hintergrundklang',
+    ambientHint:    'Optional, vor oder während der Meditation',
+    ambientPlaying: 'läuft',
     filterCat:      'Kategorie',
     filterDur:      'Dauer',
     filterApply:    'Anwenden',
@@ -93,7 +97,11 @@ const T = {
     customTimer:    'Custom Frequency',
     customTimerSub: 'Free timer with your own sound',
     freeTitle:      'Free Meditation',
+    freeHint:       'Unguided sit: pick duration and sound',
     freeStart:      'Start',
+    ambientTitle:   'Background sound',
+    ambientHint:    'Optional, before or during the session',
+    ambientPlaying: 'playing',
     filterCat:      'Category',
     filterDur:      'Duration',
     filterApply:    'Apply',
@@ -119,7 +127,11 @@ const T = {
     customTimer:    'Frecuencia propia',
     customTimerSub: 'Temporizador libre con tu propio sonido',
     freeTitle:      'Meditación libre',
+    freeHint:       'Sin guía: duración y sonido a elegir',
     freeStart:      'Iniciar',
+    ambientTitle:   'Sonido de fondo',
+    ambientHint:    'Opcional, antes o durante la sesión',
+    ambientPlaying: 'suena',
     filterCat:      'Categoría',
     filterDur:      'Duración',
     filterApply:    'Aplicar',
@@ -144,6 +156,10 @@ export function MeditationPage() {
   const [durFilter,    setDurFilter]    = useState<DurFilter>(0)
   const [freeDuration, setFreeDuration] = useState(10)
   const [freeSound,    setFreeSound]    = useState<SoundKey>('silence')
+  const [ambientActivity, setAmbientActivity] = useState<{ label: string | null; playing: boolean }>({
+    label: null,
+    playing: false,
+  })
   const [filterOpen,   setFilterOpen]   = useState(false)
   const [draftCat,     setDraftCat]     = useState<Category>('all')
   const [draftDur,     setDraftDur]     = useState<DurFilter>(0)
@@ -365,13 +381,8 @@ export function MeditationPage() {
                 />
               </div>
             )}
-            {/* Ambient Sound — always visible */}
-            <div className="px-4 pt-4 pb-2">
-              <AmbientPlayer />
-            </div>
-
             {/* Ungeführt / Geführt sub-tabs */}
-            <div className="px-4 flex gap-1 pt-2 pb-3 border-b border-white/5">
+            <div className="px-4 flex gap-1 pt-3 pb-3 border-b border-white/5">
               {(['unguided', 'guided'] as const).map((st) => (
                 <button
                   key={st}
@@ -467,55 +478,85 @@ export function MeditationPage() {
               </>
             )}
 
-            {/* Freie Meditation — immer sichtbar im Meditate-Tab */}
-            <div className="px-4 pb-4">
-              <div
-                className="rounded-[var(--radius-md)] p-4 border"
+            <div className="px-4 pt-2 pb-4 space-y-2">
+              <details
+                className="group rounded-2xl px-4 py-3"
+                style={{ backgroundColor: 'var(--color-bg-card)' }}
+              >
+                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                  <span>
+                    <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{t.ambientTitle}</span>
+                    <span className="block text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      {ambientActivity.playing && ambientActivity.label
+                        ? `${ambientActivity.label} · ${t.ambientPlaying}`
+                        : t.ambientHint}
+                    </span>
+                  </span>
+                  <span className="text-xs font-semibold group-open:hidden" style={{ color: PILLAR_COLOR }}>+</span>
+                  <span className="text-xs font-semibold hidden group-open:inline" style={{ color: PILLAR_COLOR }}>−</span>
+                </summary>
+                <div className="pt-3">
+                  <AmbientPlayer embedded onActivity={setAmbientActivity} />
+                </div>
+              </details>
+
+              <details
+                className="group rounded-[var(--radius-md)] px-4 py-3 border"
                 style={{ backgroundColor: `${PILLAR_COLOR}10`, borderColor: `${PILLAR_COLOR}30` }}
               >
-                <p className="text-sm font-semibold mb-3" style={{ color: PILLAR_COLOR }}>
-                  🧘 {t.freeTitle}
-                </p>
-                <div className="flex flex-wrap gap-1.5 mb-3">
-                  {SOUND_OPTIONS.map((s) => (
-                    <button
-                      key={s.key}
-                      onClick={() => setFreeSound(s.key)}
-                      className="px-2.5 py-1 rounded-xl text-xs font-semibold transition-colors"
-                      style={
-                        freeSound === s.key
-                          ? { backgroundColor: PILLAR_COLOR, color: 'white' }
-                          : { backgroundColor: 'var(--color-bg-elevated)', color: 'var(--color-text-muted)' }
-                      }
-                    >
-                      {s.label}
-                    </button>
-                  ))}
+                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                  <span>
+                    <span className="block text-sm font-semibold" style={{ color: PILLAR_COLOR }}>{t.freeTitle}</span>
+                    <span className="block text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>{t.freeHint}</span>
+                  </span>
+                  <span className="text-xs font-semibold group-open:hidden" style={{ color: PILLAR_COLOR }}>+</span>
+                  <span className="text-xs font-semibold hidden group-open:inline" style={{ color: PILLAR_COLOR }}>−</span>
+                </summary>
+                <div className="pt-3">
+                  <div className="flex flex-wrap gap-1.5 mb-3">
+                    {SOUND_OPTIONS.map((s) => (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => setFreeSound(s.key)}
+                        className="px-2.5 py-1 rounded-xl text-xs font-semibold transition-colors"
+                        style={
+                          freeSound === s.key
+                            ? { backgroundColor: PILLAR_COLOR, color: 'white' }
+                            : { backgroundColor: 'var(--color-bg-elevated)', color: 'var(--color-text-muted)' }
+                        }
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex gap-2 mb-3">
+                    {([5, 10, 20] as const).map((min) => (
+                      <button
+                        key={min}
+                        type="button"
+                        onClick={() => setFreeDuration(min)}
+                        className="flex-1 py-2 rounded-xl text-sm font-semibold transition-colors"
+                        style={
+                          freeDuration === min
+                            ? { backgroundColor: PILLAR_COLOR, color: 'white' }
+                            : { backgroundColor: 'var(--color-bg-elevated)', color: 'var(--color-text-muted)' }
+                        }
+                      >
+                        {min} min
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setView('free_meditation')}
+                    className="w-full py-2.5 rounded-xl text-sm font-bold text-white"
+                    style={{ backgroundColor: PILLAR_COLOR }}
+                  >
+                    ▶ {t.freeStart}
+                  </button>
                 </div>
-                <div className="flex gap-2 mb-3">
-                  {([5, 10, 20] as const).map((min) => (
-                    <button
-                      key={min}
-                      onClick={() => setFreeDuration(min)}
-                      className="flex-1 py-2 rounded-xl text-sm font-semibold transition-colors"
-                      style={
-                        freeDuration === min
-                          ? { backgroundColor: PILLAR_COLOR, color: 'white' }
-                          : { backgroundColor: 'var(--color-bg-elevated)', color: 'var(--color-text-muted)' }
-                      }
-                    >
-                      {min} min
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setView('free_meditation')}
-                  className="w-full py-2.5 rounded-xl text-sm font-bold text-white"
-                  style={{ backgroundColor: PILLAR_COLOR }}
-                >
-                  ▶ {t.freeStart}
-                </button>
-              </div>
+              </details>
             </div>
           </>
         )}

@@ -21,7 +21,13 @@ const PILLAR_COLOR  = '#9B7FD4'
 
 function filePath(id: SoundId) { return `/audio/ambient/${id}.mp3` }
 
-export function AmbientPlayer() {
+export function AmbientPlayer({
+  embedded = false,
+  onActivity,
+}: {
+  embedded?: boolean
+  onActivity?: (activity: { label: string | null; playing: boolean }) => void
+}) {
   const [selected,    setSelected]    = useState<SoundId | null>(
     () => (localStorage.getItem(STORAGE_SOUND) as SoundId | null),
   )
@@ -29,6 +35,11 @@ export function AmbientPlayer() {
   const [volume,      setVolume]      = useState(50)
   const audioRef = useRef<HTMLAudioElement>(null)
   const { track } = useAnalytics()
+
+  useEffect(() => {
+    const label = AMBIENT_SOUNDS.find((sound) => sound.id === selected)?.label ?? null
+    onActivity?.({ label, playing })
+  }, [onActivity, playing, selected])
 
   // Play / pause / switch sound
   useEffect(() => {
@@ -61,23 +72,31 @@ export function AmbientPlayer() {
   }
 
   return (
-    <div className="rounded-2xl p-4" style={{ backgroundColor: 'var(--color-bg-card)' }}>
+    <div
+      className={embedded ? '' : 'rounded-2xl p-4'}
+      style={embedded ? undefined : { backgroundColor: 'var(--color-bg-card)' }}
+    >
       <audio ref={audioRef} loop onError={handleError} />
 
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: PILLAR_COLOR }}>
-          Ambient Sound
-        </p>
-        {playing && (
-          <button
-            onClick={() => setPlaying(false)}
-            className="text-xs font-semibold px-2.5 py-0.5 rounded-full"
-            style={{ backgroundColor: `${PILLAR_COLOR}20`, color: PILLAR_COLOR }}
-          >
-            ■ Stop
-          </button>
-        )}
-      </div>
+      {(!embedded || playing) && (
+        <div className="flex items-center justify-between mb-3">
+          {!embedded && (
+            <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: PILLAR_COLOR }}>
+              Ambient Sound
+            </p>
+          )}
+          {playing && (
+            <button
+              type="button"
+              onClick={() => setPlaying(false)}
+              className={`text-xs font-semibold px-2.5 py-0.5 rounded-full${embedded ? ' ml-auto' : ''}`}
+              style={{ backgroundColor: `${PILLAR_COLOR}20`, color: PILLAR_COLOR }}
+            >
+              ■ Stop
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 mb-3">
         {AMBIENT_SOUNDS.map((s) => {
