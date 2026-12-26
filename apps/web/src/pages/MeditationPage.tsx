@@ -483,7 +483,7 @@ export function MeditationPage() {
                 className="group rounded-2xl px-4 py-3"
                 style={{ backgroundColor: 'var(--color-bg-card)' }}
               >
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <summary className="meditation-disclosure cursor-pointer flex items-center justify-between gap-3">
                   <span>
                     <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{t.ambientTitle}</span>
                     <span className="block text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
@@ -504,7 +504,7 @@ export function MeditationPage() {
                 className="group rounded-[var(--radius-md)] px-4 py-3 border"
                 style={{ backgroundColor: `${PILLAR_COLOR}10`, borderColor: `${PILLAR_COLOR}30` }}
               >
-                <summary className="cursor-pointer list-none flex items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+                <summary className="meditation-disclosure cursor-pointer flex items-center justify-between gap-3">
                   <span>
                     <span className="block text-sm font-semibold" style={{ color: PILLAR_COLOR }}>{t.freeTitle}</span>
                     <span className="block text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>{t.freeHint}</span>
